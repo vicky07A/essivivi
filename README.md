@@ -89,6 +89,17 @@ Créer la base et l'utilisateur PostgreSQL, puis appliquer les migrations :
 
 Sous Linux/macOS, remplacer `.\.venv\Scripts\python.exe` par `.venv/bin/python`.
 
+### Provisionner un compte
+
+Les comptes ne sont pas créés via l'API : le responsable les provisionne. La commande crée le compte, son profil (`Client` ou `Agent`), un appareil TOTP confirmé (URI à ajouter dans une application d'authentification) et des codes de secours à usage unique.
+
+```powershell
+.\.venv\Scripts\python.exe manage.py provisionner_compte `
+    --username responsable --password "MotDePasse!2026" --role RESPONSABLE
+```
+
+Le rôle `AGENT` requiert `--matricule`, le rôle `CLIENT` accepte `--raison-sociale`, `--telephone` et `--adresse`. Renseigner `DB_ENGINE=sqlite` dans `.env` permet de développer sans PostgreSQL.
+
 ## Variables d'environnement
 
 Le fichier `.env` (non versionné) est lu au démarrage. Voir `.env.example`.
@@ -98,6 +109,7 @@ Le fichier `.env` (non versionné) est lu au démarrage. Voir `.env.example`.
 | `SECRET_KEY` | Clé secrète Django |
 | `DEBUG` | `True` en développement, `False` en production |
 | `ALLOWED_HOSTS` | Hôtes autorisés, séparés par des virgules |
+| `DB_ENGINE` | `postgresql` (défaut) ou `sqlite` pour un développement local sans PostgreSQL |
 | `DB_NAME` | Nom de la base PostgreSQL |
 | `DB_USER` | Utilisateur PostgreSQL |
 | `DB_PASSWORD` | Mot de passe PostgreSQL |
