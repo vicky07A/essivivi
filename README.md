@@ -1,1 +1,173 @@
-# ESSIVIVI SARL - Plateforme de distribution
+# ESSIVIVI SARL — Plateforme de distribution de boissons
+
+Plateforme de **demande, de livraison et de suivi des ventes de boissons** pour ESSIVIVI-Sarl.
+
+Projet IAI-Togo — Programmation Distribuée 2026–2027.
+
+Le système relie :
+
+- **Application client** (Flutter/Android) : connexion 2FA, catalogue, demande de livraison sur un point de dépôt, suivi et annulation.
+- **Application agent** (Flutter/Android) : missions affectées, départ en livraison, saisie des dépôts et des encaissements.
+- **Espace web responsable** (Django templates) : gestion des comptes, clients, points, boissons, affectation des demandes et tableau de bord.
+- **Serveur Python/Django** : API REST versionnée, logique métier, accès unique à PostgreSQL.
+
+Le cahier des charges complet est dans [`docs/cahier_des_charges_essivivi.md`](docs/cahier_des_charges_essivivi.md).
+
+## Sommaire
+
+- [Stack technique](#stack-technique)
+- [Arborescence](#arborescence)
+- [Prérequis](#prérequis)
+- [Démarrage du backend](#démarrage-du-backend)
+- [Variables d'environnement](#variables-denvironnement)
+- [Applications Django](#applications-django)
+- [Cycle de vie d'une demande](#cycle-de-vie-dune-demande)
+- [API](#api)
+- [Applications mobiles](#applications-mobiles)
+- [Tests](#tests)
+- [Lots de livraison](#lots-de-livraison)
+
+## Stack technique
+
+| Brique | Technologie |
+|---|---|
+| Serveur | Python 3.12+, Django 5.2 LTS |
+| API mobile | Django REST Framework, JSON sur HTTPS, préfixe `/api/v1/` |
+| Authentification | `django-otp` (TOTP) + `djangorestframework-simplejwt` |
+| Base de données | PostgreSQL 16+ via `psycopg[binary]` |
+| Documentation API | `drf-spectacular` (Swagger/OpenAPI) |
+| Mobile | Flutter / Dart (Android) |
+| Web | Templates Django, HTML, CSS, Bootstrap |
+
+## Arborescence
+
+```text
+essivivi/
+├── backend/
+│   ├── manage.py
+│   ├── config/            # settings, urls, wsgi, asgi
+│   ├── accounts/          # User, Client, Agent, 2FA
+│   ├── catalogue/         # Boisson, PointDepot
+│   ├── commandes/         # Demande, LigneDemande, Affectation, EvenementDemande
+│   ├── livraisons/        # Depot, LigneDepot, Paiement
+│   ├── tableau_de_bord/   # DashboardView, RapportService
+│   ├── audit/             # JournalAudit
+│   ├── templates/
+│   ├── static/
+│   ├── requirements.txt
+│   └── .env.example
+├── mobile_client/         # Application Flutter client
+├── mobile_agent/          # Application Flutter agent
+└── docs/
+```
+
+## Prérequis
+
+- Python 3.12 ou supérieur
+- PostgreSQL 16 ou supérieur (base et utilisateur créés)
+- Flutter SDK (pour les applications mobiles)
+- Git
+
+## Démarrage du backend
+
+Depuis `essivivi/` (PowerShell) :
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env    # puis renseigner les valeurs
+```
+
+Créer la base et l'utilisateur PostgreSQL, puis appliquer les migrations :
+
+```powershell
+.\.venv\Scripts\python.exe manage.py makemigrations
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+Sous Linux/macOS, remplacer `.\.venv\Scripts\python.exe` par `.venv/bin/python`.
+
+## Variables d'environnement
+
+Le fichier `.env` (non versionné) est lu au démarrage. Voir `.env.example`.
+
+| Variable | Rôle |
+|---|---|
+| `SECRET_KEY` | Clé secrète Django |
+| `DEBUG` | `True` en développement, `False` en production |
+| `ALLOWED_HOSTS` | Hôtes autorisés, séparés par des virgules |
+| `DB_NAME` | Nom de la base PostgreSQL |
+| `DB_USER` | Utilisateur PostgreSQL |
+| `DB_PASSWORD` | Mot de passe PostgreSQL |
+| `DB_HOST` | Hôte PostgreSQL |
+| `DB_PORT` | Port PostgreSQL |
+
+## Applications Django
+
+| Module | Responsabilités |
+|---|---|
+| `accounts` | `User` (rôles `CLIENT` / `AGENT` / `RESPONSABLE`), `Client`, `Agent`, authentification 2FA |
+| `catalogue` | `Boisson`, `PointDepot` et leurs référentiels |
+| `commandes` | `Demande`, `LigneDemande`, `Affectation`, `EvenementDemande` |
+| `livraisons` | `Depot`, `LigneDepot`, `Paiement` |
+| `tableau_de_bord` | Agrégations et rapports (ventes, encaissements, agents) |
+| `audit` | `JournalAudit` — traçabilité des opérations sensibles |
+
+## Cycle de vie d'une demande
+
+```text
+SOUMISE ──affecter──▶ AFFECTEE ──démarrer──▶ EN_LIVRAISON ──dépôt partiel──▶ PARTIELLE
+   │                                                                              │
+   │ annulation client                    dépôt complet                          │ clôture responsable
+   ▼                                              ▼                               ▼
+ANNULEE                                        LIVREE                    CLOTUREE_PARTIELLE
+```
+
+Le prix unitaire est **figé à la soumission**. Les montants sont des entiers en **XOF**. Un paiement est imputé à un dépôt et ne peut dépasser son montant.
+
+## API
+
+Préfixe commun : `/api/v1/`.
+
+| Méthode et chemin | Rôle |
+|---|---|
+| `POST /auth/login/` | Vérifie les identifiants, renvoie un défi 2FA |
+| `POST /auth/verify-otp/` | Valide le code TOTP, émet les jetons JWT |
+| `POST /auth/refresh/` | Renouvelle le jeton d'accès |
+| `POST /auth/logout/` | Révoque le jeton de renouvellement |
+| `GET /boissons/`, `GET /points-depot/` | Catalogue actif |
+| `GET, POST /demandes/` | Liste filtrée par rôle / création d'une demande |
+| `GET /demandes/{id}/` | Détail selon le périmètre |
+| `POST /demandes/{id}/annuler/` | Annulation selon rôle et état |
+| `POST /demandes/{id}/demarrer/` | Départ en livraison par l'agent affecté |
+| `POST /depots/` | Saisie d'un dépôt |
+| `POST /depots/{id}/paiements/` | Encaissement sur un dépôt |
+
+Documentation interactive (Swagger) : `/api/docs/` (une fois `drf-spectacular` branché).
+
+## Applications mobiles
+
+```powershell
+flutter create mobile_client
+flutter create mobile_agent
+```
+
+Le code Dart est généré dans les dossiers existants (`.gitkeep` à supprimer).
+
+## Tests
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe manage.py test
+```
+
+## Lots de livraison
+
+| Lot | Contenu |
+|---|---|
+| 1 · Socle | Projet Django, PostgreSQL, `User`, profils, 2FA |
+| 2 · Demandes | Catalogue, soumission client, affectation responsable |
+| 3 · Livraison | Dépôts, encaissements, suivi client |
+| 4 · Rapport et déploiement | Tableau de bord, OpenAPI, sauvegarde, démo |
