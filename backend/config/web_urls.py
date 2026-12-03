@@ -3,12 +3,14 @@ from django.urls import path
 from accounts import web_views as accounts_web
 from catalogue import web_views as catalogue_web
 from commandes import web_views as commandes_web
+from tableau_de_bord import views as tableau_web
 
 urlpatterns = [
     path("connexion/", accounts_web.web_login, name="web-login"),
     path("connexion/otp/", accounts_web.web_otp, name="web-otp"),
     path("deconnexion/", accounts_web.web_logout, name="web-logout"),
     path("", commandes_web.dashboard, name="web-dashboard"),
+    path("rapport/", tableau_web.rapport, name="web-rapport"),
     path(
         "demandes/<int:pk>/",
         commandes_web.demande_detail,
