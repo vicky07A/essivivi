@@ -157,11 +157,15 @@ Préfixe commun : `/api/v1/`.
 | `GET /depots/`, `GET /depots/{id}/` | Dépôts filtrés selon le rôle (client, agent, responsable) |
 | `POST /depots/` | Saisie d'un dépôt lié à une affectation ou vente directe |
 | `POST /depots/{id}/paiements/` | Encaissement sur un dépôt par son agent auteur |
+| `GET /rapports/` | Agrégats de ventes et encaissements (responsable) |
 
 Les écritures mobiles (`POST /depots/`, `POST /depots/{id}/paiements/`) acceptent
 l'en-tête `Idempotency-Key`. Une même clé avec le même contenu renvoie le résultat
 initial ; avec un contenu différent, le serveur répond `409`. Les réponses de
 rejeu portent l'en-tête `Idempotent-Replayed: true`.
+
+`GET /rapports/` accepte les filtres `date_debut`, `date_fin`, `agent` et
+`point` (identifiants). Les montants sont des entiers en XOF.
 
 Documentation interactive (Swagger) : `/api/docs/`, schéma OpenAPI : `/api/schema/`.
 
@@ -170,8 +174,14 @@ Documentation interactive (Swagger) : `/api/docs/`, schéma OpenAPI : `/api/sche
 Disponible sur `/responsable/`, avec connexion par mot de passe **puis code 2FA** (session Django). Réservé au rôle `RESPONSABLE` :
 
 - suivi et filtrage des demandes, détail, affectation à un agent, annulation et clôture partielle ;
+- rapport filtrable par période, agent et point : dépôts, quantités, chiffre d'affaires, encaissements, classement des points et résultats des agents ;
 - gestion des boissons et des points de dépôt (création, modification, activation/désactivation) ;
 - gestion des comptes (création avec enrôlement TOTP + codes de secours, activation/désactivation).
+
+Le journal d'audit (`JournalAudit`) est consultable dans l'administration Django.
+Il trace les connexions, les échecs, les changements de référentiel, les transitions
+de demande, les dépôts et les encaissements, sans stocker de mot de passe, jeton ou
+secret TOTP.
 
 ## Applications mobiles
 
