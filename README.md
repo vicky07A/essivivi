@@ -24,6 +24,8 @@ Le cahier des charges complet est dans [`docs/cahier_des_charges_essivivi.md`](d
 - [Cycle de vie d'une demande](#cycle-de-vie-dune-demande)
 - [API](#api)
 - [Applications mobiles](#applications-mobiles)
+- [Déploiement Docker](#déploiement-docker)
+- [Documentation](#documentation)
 - [Tests](#tests)
 - [Lots de livraison](#lots-de-livraison)
 
@@ -54,11 +56,17 @@ essivivi/
 │   ├── audit/             # JournalAudit
 │   ├── templates/
 │   ├── static/
+│   ├── scripts/           # entrypoint Docker
+│   ├── Dockerfile
 │   ├── requirements.txt
 │   └── .env.example
 ├── mobile_client/         # Application Flutter client
 ├── mobile_agent/          # Application Flutter agent
-└── docs/
+├── scripts/               # sauvegarde/restauration PostgreSQL
+├── documentation/         # MCD/MLD/MPD, déploiement, tests, soutenance
+├── docker-compose.yml
+├── .env.docker.example
+└── docs/                  # cahier des charges (ignoré par Git)
 ```
 
 ## Prérequis
@@ -229,6 +237,35 @@ flutter test
 
 Le détail est dans [`mobile_agent/README.md`](mobile_agent/README.md).
 
+## Déploiement Docker
+
+Le `docker-compose.yml` démarre PostgreSQL et le backend Django (migrations,
+`collectstatic`, Gunicorn, WhiteNoise) :
+
+```powershell
+Copy-Item .env.docker.example .env
+docker compose up -d --build
+docker compose exec backend python manage.py provisionner_compte `
+  --username responsable --password "MotDePasse!2026" --role RESPONSABLE
+```
+
+L'application est exposée sur `http://localhost:8000/`. Les scripts
+`scripts/backup.ps1` et `scripts/restore.ps1` sauvegardent et restaurent la base
+PostgreSQL. Le guide complet est dans
+[`documentation/deploiement.md`](documentation/deploiement.md).
+
+## Documentation
+
+- [`documentation/mcd_mld_mpd.md`](documentation/mcd_mld_mpd.md) : modèle de
+  données, cardinalités et schéma PostgreSQL.
+- [`documentation/deploiement.md`](documentation/deploiement.md) : installation,
+  Docker, variables d'environnement, sauvegarde et dépannage.
+- [`documentation/rapport_tests.md`](documentation/rapport_tests.md) : résultats
+  des tests et scénarios de recette.
+- [`documentation/soutenance.md`](documentation/soutenance.md) : support de
+  démonstration et questions fréquentes.
+- Swagger : `/api/docs/` ; schéma OpenAPI : `/api/schema/`.
+
 ## Tests
 
 ```powershell
@@ -242,6 +279,10 @@ cd ..\mobile_agent
 flutter test
 ```
 
+État de référence : **133 tests backend**, **8 tests client** et **6 tests agent**
+au vert. Le détail est dans
+[`documentation/rapport_tests.md`](documentation/rapport_tests.md).
+
 ## Lots de livraison
 
 | Lot | Contenu |
@@ -249,4 +290,4 @@ flutter test
 | 1 · Socle | Projet Django, PostgreSQL, `User`, profils, 2FA |
 | 2 · Demandes | Catalogue, soumission client, affectation responsable |
 | 3 · Livraison | Dépôts, encaissements, suivi client |
-| 4 · Rapport et déploiement | Tableau de bord, OpenAPI, sauvegarde, démo |
+| 4 · Rapport et déploiement | Tableau de bord, audit, OpenAPI, Docker, sauvegarde, documentation |
