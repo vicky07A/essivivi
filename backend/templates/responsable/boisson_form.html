@@ -1,0 +1,15 @@
+{% extends "responsable/base.html" %}
+{% block title %}Boisson — ESSIVIVI{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Boisson</h1>
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn btn-primary">Enregistrer</button>
+      <a class="btn btn-outline-secondary" href="{% url 'web-boisson-list' %}">Annuler</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

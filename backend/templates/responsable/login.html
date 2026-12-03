@@ -1,0 +1,19 @@
+{% extends "responsable/base.html" %}
+{% block title %}Connexion — ESSIVIVI{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-3">Espace responsable</h1>
+        {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+        <form method="post" action="{% url 'web-login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button class="btn btn-primary w-100">Se connecter</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

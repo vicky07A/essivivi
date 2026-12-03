@@ -48,6 +48,10 @@ class Demande(models.Model):
     def client(self):
         return self.point_depot.client
 
+    @property
+    def total(self) -> int:
+        return sum(ligne.montant for ligne in self.lignes.all())
+
     def __str__(self) -> str:
         return f"{self.reference} ({self.get_statut_display()})"
 
@@ -85,6 +89,10 @@ class LigneDemande(models.Model):
                 name="lignedemande_prix_positif",
             ),
         ]
+
+    @property
+    def montant(self) -> int:
+        return self.quantite * self.prix_unitaire
 
     def __str__(self) -> str:
         return f"{self.boisson} x{self.quantite}"

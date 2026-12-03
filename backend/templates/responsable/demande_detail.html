@@ -1,0 +1,106 @@
+{% extends "responsable/base.html" %}
+{% block title %}Demande {{ demande.reference }} — ESSIVIVI{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Demande {{ demande.reference }}</h1>
+  <span class="badge bg-secondary fs-6">{{ demande.get_statut_display }}</span>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-3">Client</dt><dd class="col-sm-9">{{ demande.point_depot.client }}</dd>
+          <dt class="col-sm-3">Point</dt><dd class="col-sm-9">{{ demande.point_depot.nom }} — {{ demande.point_depot.adresse }}</dd>
+          <dt class="col-sm-3">Soumise le</dt><dd class="col-sm-9">{{ demande.date_soumission|date:"d/m/Y H:i" }}</dd>
+          <dt class="col-sm-3">Commentaire</dt><dd class="col-sm-9">{{ demande.commentaire|default:"—" }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-header">Lignes</div>
+      <table class="table mb-0">
+        <thead><tr><th>Boisson</th><th>Quantité</th><th>Prix unitaire</th><th>Montant</th></tr></thead>
+        <tbody>
+          {% for ligne in demande.lignes.all %}
+          <tr>
+            <td>{{ ligne.boisson.nom }}</td>
+            <td>{{ ligne.quantite }}</td>
+            <td>{{ ligne.prix_unitaire }} F</td>
+            <td>{{ ligne.montant }} F</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="3" class="text-end">Total</th><th>{{ demande.total }} F</th></tr></tfoot>
+      </table>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-header">Événements</div>
+      <ul class="list-group list-group-flush">
+        {% for evenement in demande.evenements.all %}
+        <li class="list-group-item">
+          <strong>{{ evenement.nouvel_etat }}</strong>
+          {% if evenement.etat_precedent %}<span class="text-muted">(depuis {{ evenement.etat_precedent }})</span>{% endif %}
+          — {{ evenement.utilisateur }}, {{ evenement.date|date:"d/m/Y H:i" }}
+          {% if evenement.motif %}<div class="small text-muted">{{ evenement.motif }}</div>{% endif %}
+        </li>
+        {% empty %}
+        <li class="list-group-item text-muted">Aucun événement.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header">Affectation</div>
+      <div class="card-body">
+        {% for affectation in demande.affectations.all %}
+          {% if not affectation.date_fin %}
+            <p class="mb-2">Agent actuel : <strong>{{ affectation.agent.matricule }}</strong> — {{ affectation.agent.user.get_full_name|default:affectation.agent.user.username }}</p>
+          {% endif %}
+        {% endfor %}
+        <form method="post" action="{% url 'web-demande-affecter' demande.id %}">
+          {% csrf_token %}
+          <label class="form-label" for="agent_id">Agent actif</label>
+          <select name="agent_id" id="agent_id" class="form-select mb-2" required>
+            <option value="">—</option>
+            {% for agent in agents %}
+            <option value="{{ agent.id }}">{{ agent.matricule }} — {{ agent.user }}</option>
+            {% endfor %}
+          </select>
+          <input type="text" name="motif" class="form-control mb-2" placeholder="Motif (optionnel)">
+          <button class="btn btn-primary w-100">Affecter</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-header">Annulation</div>
+      <div class="card-body">
+        <form method="post" action="{% url 'web-demande-annuler' demande.id %}">
+          {% csrf_token %}
+          <input type="text" name="motif" class="form-control mb-2" placeholder="Motif obligatoire pour le responsable">
+          <button class="btn btn-outline-danger w-100">Annuler la demande</button>
+        </form>
+      </div>
+    </div>
+
+    {% if demande.statut == 'PARTIELLE' %}
+    <div class="card shadow-sm">
+      <div class="card-header">Clôture du solde</div>
+      <div class="card-body">
+        <form method="post" action="{% url 'web-demande-cloturer' demande.id %}">
+          {% csrf_token %}
+          <input type="text" name="motif" class="form-control mb-2" placeholder="Motif de clôture" required>
+          <button class="btn btn-warning w-100">Clôturer partiellement</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
