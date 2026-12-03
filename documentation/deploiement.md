@@ -23,8 +23,15 @@ puis :
 .\.venv\Scripts\python.exe manage.py migrate
 .\.venv\Scripts\python.exe manage.py provisionner_compte `
   --username responsable --password "MotDePasse!2026" --role RESPONSABLE
+.\.venv\Scripts\python.exe manage.py charger_demo
 .\.venv\Scripts\python.exe manage.py runserver
 ```
+
+`charger_demo` est idempotente : elle crée les comptes de démonstration
+(`demo_responsable`, `demo_client`, `demo_agent1`, `demo_agent2`, mot de passe
+`Demo!2026`), le catalogue, les points, des demandes à plusieurs états, des
+dépôts et des encaissements. Les URI TOTP des comptes nouvellement créés sont
+affichées.
 
 - Espace responsable : `http://localhost:8000/responsable/`
 - Documentation API : `http://localhost:8000/api/docs/`
@@ -58,6 +65,7 @@ Créer le premier responsable :
 ```powershell
 docker compose exec backend python manage.py provisionner_compte `
   --username responsable --password "MotDePasse!2026" --role RESPONSABLE
+docker compose exec backend python manage.py charger_demo
 ```
 
 L'application est disponible sur `http://localhost:8000/`. Les fichiers
