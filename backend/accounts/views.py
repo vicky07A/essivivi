@@ -1,3 +1,5 @@
+from audit import services as audit_services
+from audit.models import JournalAudit
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -49,6 +51,15 @@ class LoginView(APIView):
                 request=request,
             )
         except services.TwoFactorError as exc:
+            audit_services.enregistrer(
+                action=JournalAudit.Action.ECHEC_CONNEXION,
+                metadonnees={
+                    "username": serializer.validated_data["username"],
+                    "motif": exc.__class__.__name__,
+                    "canal": "api",
+                },
+                request=request,
+            )
             return Response(
                 {"detail": _ERROR_MESSAGES.get(exc.__class__, "Échec de la connexion.")},
                 status=_ERROR_STATUS.get(
@@ -80,6 +91,14 @@ class VerifyOTPView(APIView):
                 serializer.validated_data["otp"],
             )
         except services.TwoFactorError as exc:
+            audit_services.enregistrer(
+                action=JournalAudit.Action.ECHEC_CONNEXION,
+                metadonnees={
+                    "motif": exc.__class__.__name__,
+                    "canal": "api",
+                },
+                request=request,
+            )
             return Response(
                 {"detail": _ERROR_MESSAGES.get(exc.__class__, "Vérification échouée.")},
                 status=_ERROR_STATUS.get(
@@ -87,6 +106,12 @@ class VerifyOTPView(APIView):
                 ),
             )
 
+        audit_services.enregistrer(
+            action=JournalAudit.Action.CONNEXION,
+            auteur=user,
+            metadonnees={"canal": "api"},
+            request=request,
+        )
         refresh = RefreshToken.for_user(user)
         return Response(
             {
@@ -116,6 +141,12 @@ class LogoutView(APIView):
                 {"detail": "Jeton de renouvellement invalide."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        audit_services.enregistrer(
+            action=JournalAudit.Action.DECONNEXION,
+            auteur=request.user,
+            metadonnees={"canal": "api"},
+            request=request,
+        )
         return Response(status=status.HTTP_205_RESET_CONTENT)
 
 

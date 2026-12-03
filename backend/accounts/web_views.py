@@ -1,3 +1,5 @@
+from audit import services as audit_services
+from audit.models import JournalAudit
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.shortcuts import get_object_or_404, redirect, render
@@ -27,12 +29,34 @@ def web_login(request):
             if user is None:
                 services.register_failure("login", username)
                 error = "Identifiants invalides."
+                audit_services.enregistrer(
+                    action=JournalAudit.Action.ECHEC_CONNEXION,
+                    metadonnees={"username": username, "motif": "identifiants"},
+                    request=request,
+                )
             elif not user.is_active:
                 error = "Ce compte est désactivé."
+                audit_services.enregistrer(
+                    action=JournalAudit.Action.ECHEC_CONNEXION,
+                    metadonnees={"username": username, "motif": "compte_desactive"},
+                    request=request,
+                )
             elif user.role != User.Role.RESPONSABLE:
                 error = "Cet espace est réservé au responsable."
+                audit_services.enregistrer(
+                    action=JournalAudit.Action.ECHEC_CONNEXION,
+                    auteur=user,
+                    metadonnees={"username": username, "motif": "role"},
+                    request=request,
+                )
             elif not TOTPDevice.objects.filter(user=user, confirmed=True).exists():
                 error = "Un enrôlement 2FA est requis pour ce compte."
+                audit_services.enregistrer(
+                    action=JournalAudit.Action.ECHEC_CONNEXION,
+                    auteur=user,
+                    metadonnees={"username": username, "motif": "2fa_absent"},
+                    request=request,
+                )
             else:
                 services.clear_failures("login", username)
                 request.session["2fa_user_id"] = user.pk
@@ -68,6 +92,12 @@ def web_otp(request):
             next_url = request.session.pop("2fa_next", "")
             request.session.pop("2fa_user_id", None)
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+            audit_services.enregistrer(
+                action=JournalAudit.Action.CONNEXION,
+                auteur=user,
+                metadonnees={"canal": "web"},
+                request=request,
+            )
             return redirect(next_url or "web-dashboard")
         else:
             services.register_failure("otp", identifier)
@@ -77,6 +107,13 @@ def web_otp(request):
 
 
 def web_logout(request):
+    if request.user.is_authenticated:
+        audit_services.enregistrer(
+            action=JournalAudit.Action.DECONNEXION,
+            auteur=request.user,
+            metadonnees={"canal": "web"},
+            request=request,
+        )
     logout(request)
     return redirect("web-login")
 
@@ -113,6 +150,13 @@ def compte_create(request):
             "config_url": device.config_url,
             "codes": codes,
         }
+        audit_services.enregistrer(
+            action=JournalAudit.Action.CREATION_COMPTE,
+            auteur=request.user,
+            objet=user,
+            metadonnees={"role": user.role, "username": user.username},
+            request=request,
+        )
         messages.success(request, f"Compte « {user.username} » créé.")
         form = CompteForm()
 
@@ -135,6 +179,18 @@ def compte_toggle(request, pk):
 
     user.is_active = not user.is_active
     user.save(update_fields=["is_active"])
+    action = (
+        JournalAudit.Action.ACTIVATION_COMPTE
+        if user.is_active
+        else JournalAudit.Action.DESACTIVATION_COMPTE
+    )
+    audit_services.enregistrer(
+        action=action,
+        auteur=request.user,
+        objet=user,
+        metadonnees={"username": user.username},
+        request=request,
+    )
     etat = "activé" if user.is_active else "désactivé"
     messages.success(request, f"Le compte « {user.username} » a été {etat}.")
     return redirect("web-compte-list")

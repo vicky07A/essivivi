@@ -1,3 +1,5 @@
+from audit import services as audit_services
+from audit.models import JournalAudit
 from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
@@ -207,6 +209,17 @@ class DepotService:
             nouvel_etat=nouveau,
             motif=f"Dépôt #{depot.pk}",
         )
+        audit_services.enregistrer(
+            action=JournalAudit.Action.ENREGISTREMENT_DEPOT,
+            auteur=agent.user,
+            objet=depot,
+            metadonnees={
+                "demande_id": demande.pk,
+                "reference": demande.reference,
+                "nouvel_etat": nouveau,
+                "nombre_lignes": len(prepared),
+            },
+        )
         return depot
 
     @staticmethod
@@ -236,6 +249,16 @@ class DepotService:
                 )
                 for boisson, quantite in prepared
             ]
+        )
+        audit_services.enregistrer(
+            action=JournalAudit.Action.ENREGISTREMENT_DEPOT,
+            auteur=agent.user,
+            objet=depot,
+            metadonnees={
+                "vente_directe": True,
+                "point_depot_id": point.pk,
+                "nombre_lignes": len(prepared),
+            },
         )
         return depot
 
@@ -326,7 +349,7 @@ class PaiementService:
                     f"Le montant dépasse le reste à payer ({total - deja_paye} F)."
                 )
 
-            return Paiement.objects.create(
+            paiement = Paiement.objects.create(
                 depot=depot,
                 agent=agent,
                 montant=montant,
@@ -334,3 +357,15 @@ class PaiementService:
                 reference=reference,
                 date_encaissement=date_encaissement or timezone.now(),
             )
+            audit_services.enregistrer(
+                action=JournalAudit.Action.ENCAISSEMENT,
+                auteur=agent.user,
+                objet=paiement,
+                metadonnees={
+                    "depot_id": depot.pk,
+                    "montant": montant,
+                    "mode": mode,
+                    "reference": reference,
+                },
+            )
+            return paiement

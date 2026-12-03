@@ -4,6 +4,8 @@ Every state change happens inside a transaction, with the ``Demande`` row
 locked first so concurrent writers cannot corrupt the state machine.
 """
 
+from audit import services as audit_services
+from audit.models import JournalAudit
 from django.db import transaction
 from django.utils import timezone
 
@@ -31,6 +33,26 @@ class DemandeService:
             nouvel_etat=nouveau,
             motif=motif,
         )
+        actions = {
+            Demande.Statut.SOUMISE: JournalAudit.Action.SOUMISSION_DEMANDE,
+            Demande.Statut.AFFECTEE: JournalAudit.Action.AFFECTATION_DEMANDE,
+            Demande.Statut.EN_LIVRAISON: JournalAudit.Action.DEMARRAGE_DEMANDE,
+            Demande.Statut.ANNULEE: JournalAudit.Action.ANNULATION_DEMANDE,
+            Demande.Statut.CLOTUREE_PARTIELLE: JournalAudit.Action.CLOTURE_DEMANDE,
+        }
+        action = actions.get(nouveau)
+        if action is not None:
+            audit_services.enregistrer(
+                action=action,
+                auteur=utilisateur,
+                objet=demande,
+                metadonnees={
+                    "reference": demande.reference,
+                    "etat_precedent": ancien or "",
+                    "nouvel_etat": nouveau,
+                    "motif": motif,
+                },
+            )
 
     @staticmethod
     def _resolve_boisson(item):
