@@ -11,6 +11,8 @@ Django REST `/api/v1/` et couvre les missions, les dépôts et les encaissements
 - Démarrage d'une mission `AFFECTEE`.
 - Saisie d'un dépôt lié à l'affectation avec les quantités restantes et une clé
   d'idempotence stable en cas de nouvel essai.
+- Vente directe sur le terrain : choix du point de dépôt, recherche dans le
+  catalogue, quantités et prix figés au dépôt.
 - Encaissement partiel ou total d'un dépôt : espèces, Mobile Money, virement,
   chèque ou autre.
 - Historique des dépôts, détail des lignes, des paiements et du reste à payer.

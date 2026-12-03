@@ -205,6 +205,7 @@ Flutter 3.41 / Dart 3.11. L'application couvre le parcours de l'agent de livrais
 - liste des missions affectées, filtrable par statut, avec avancement des quantités livrées ;
 - détail d'une mission : point de dépôt, coordonnées, ouverture dans la carte, démarrage de la livraison ;
 - saisie d'un dépôt lié à l'affectation, avec quantités restantes et clé d'idempotence ;
+- vente directe sur le terrain sur un point de dépôt, au prix du catalogue ;
 - encaissement partiel ou total d'un dépôt (espèces, Mobile Money, virement, chèque) ;
 - historique des dépôts et détail des lignes et paiements.
 

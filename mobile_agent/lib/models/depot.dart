@@ -98,3 +98,18 @@ class Depot {
   int get quantiteTotale =>
       lignes.fold(0, (sum, ligne) => sum + ligne.quantite);
 }
+
+class NouvelleLigneVenteDirecte {
+  const NouvelleLigneVenteDirecte({
+    required this.boissonId,
+    required this.quantite,
+  });
+
+  final int boissonId;
+  final int quantite;
+
+  Map<String, dynamic> toJson() => {
+    'boisson_id': boissonId,
+    'quantite': quantite,
+  };
+}

@@ -58,6 +58,31 @@ class DepotService {
     return Depot.fromJson(data);
   }
 
+  Future<Depot> enregistrerVenteDirecte({
+    required int pointDepotId,
+    required List<NouvelleLigneVenteDirecte> lignes,
+    required String cleIdempotence,
+    DateTime? dateDepot,
+  }) async {
+    final body = <String, dynamic>{
+      'point_depot_id': pointDepotId,
+      'lignes': lignes.map((ligne) => ligne.toJson()).toList(),
+    };
+    if (dateDepot != null) {
+      body['date_depot'] = dateDepot.toUtc().toIso8601String();
+    }
+
+    final data =
+        await apiClient.post(
+              '/depots/',
+              body: body,
+              headers: {'Idempotency-Key': cleIdempotence},
+            )
+            as Map<String, dynamic>;
+
+    return Depot.fromJson(data);
+  }
+
   Future<Paiement> encaisser({
     required int depotId,
     required int montant,

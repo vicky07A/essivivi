@@ -8,6 +8,7 @@ import '../../utils/format.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/error_view.dart';
 import 'depot_detail_screen.dart';
+import 'vente_directe_screen.dart';
 
 class DepotsScreen extends StatefulWidget {
   const DepotsScreen({super.key});
@@ -138,11 +139,26 @@ class _DepotsScreenState extends State<DepotsScreen> {
     _charger(reset: true);
   }
 
+  Future<void> _ouvrirVenteDirecte() async {
+    final enregistree = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => const VenteDirecteScreen()),
+    );
+    if (!mounted || enregistree != true) {
+      return;
+    }
+    _charger(reset: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: _contenu(),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _ouvrirVenteDirecte,
+        icon: const Icon(Icons.point_of_sale_rounded),
+        label: const Text('Vente directe'),
+      ),
     );
   }
 
@@ -178,7 +194,7 @@ class _DepotsScreenState extends State<DepotsScreen> {
       child: ListView.builder(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         itemCount: _depots.length + (_loadingMore ? 1 : 0),
         itemBuilder: (context, index) {
           if (index >= _depots.length) {
