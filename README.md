@@ -169,18 +169,38 @@ Disponible sur `/responsable/`, avec connexion par mot de passe **puis code 2FA*
 
 ## Applications mobiles
 
+### Application client (`mobile_client/`)
+
+Flutter 3.41 / Dart 3.11. L'application couvre le parcours client de bout en bout :
+
+- connexion 2FA (mot de passe puis code TOTP), renouvellement et révocation des jetons JWT ;
+- liste des demandes filtrable par statut, pagination, détail et annulation d'une demande `SOUMISE` ;
+- création d'une demande sur un point de dépôt avec sélection des boissons et quantités ;
+- catalogue des boissons et des points de dépôt, profil et déconnexion.
+
 ```powershell
-flutter create mobile_client
-flutter create mobile_agent
+cd mobile_client
+flutter pub get
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
+flutter analyze
+flutter test
 ```
 
-Le code Dart est généré dans les dossiers existants (`.gitkeep` à supprimer).
+L'URL par défaut est `http://10.0.2.2:8000/api/v1` sur émulateur Android et
+`http://localhost:8000/api/v1` ailleurs. Démarrer le backend avec
+`manage.py runserver 0.0.0.0:8000` pour un appareil physique. Le détail est dans
+[`mobile_client/README.md`](mobile_client/README.md).
+
+L'application agent (`mobile_agent/`) sera développée au lot 3.
 
 ## Tests
 
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe manage.py test
+
+cd ..\mobile_client
+flutter test
 ```
 
 ## Lots de livraison
