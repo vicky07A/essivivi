@@ -49,7 +49,7 @@ class DemandeViewSet(ReadOnlyModelViewSet):
         user = self.request.user
         queryset = Demande.objects.select_related(
             "point_depot__client"
-        ).prefetch_related("lignes__boisson")
+        ).prefetch_related("lignes__boisson", "lignes__lignes_depot")
 
         if user.role == User.Role.CLIENT:
             queryset = queryset.filter(point_depot__client__user=user)

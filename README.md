@@ -154,8 +154,14 @@ Préfixe commun : `/api/v1/`.
 | `GET /demandes/{id}/` | Détail selon le périmètre |
 | `POST /demandes/{id}/annuler/` | Annulation selon rôle et état |
 | `POST /demandes/{id}/demarrer/` | Départ en livraison par l'agent affecté |
-| `POST /depots/` | Saisie d'un dépôt |
-| `POST /depots/{id}/paiements/` | Encaissement sur un dépôt |
+| `GET /depots/`, `GET /depots/{id}/` | Dépôts filtrés selon le rôle (client, agent, responsable) |
+| `POST /depots/` | Saisie d'un dépôt lié à une affectation ou vente directe |
+| `POST /depots/{id}/paiements/` | Encaissement sur un dépôt par son agent auteur |
+
+Les écritures mobiles (`POST /depots/`, `POST /depots/{id}/paiements/`) acceptent
+l'en-tête `Idempotency-Key`. Une même clé avec le même contenu renvoie le résultat
+initial ; avec un contenu différent, le serveur répond `409`. Les réponses de
+rejeu portent l'en-tête `Idempotent-Replayed: true`.
 
 Documentation interactive (Swagger) : `/api/docs/` (une fois `drf-spectacular` branché).
 

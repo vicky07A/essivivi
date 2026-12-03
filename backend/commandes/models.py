@@ -94,6 +94,14 @@ class LigneDemande(models.Model):
     def montant(self) -> int:
         return self.quantite * self.prix_unitaire
 
+    @property
+    def quantite_livree(self) -> int:
+        return sum(ligne.quantite for ligne in self.lignes_depot.all())
+
+    @property
+    def quantite_restante(self) -> int:
+        return max(self.quantite - self.quantite_livree, 0)
+
     def __str__(self) -> str:
         return f"{self.boisson} x{self.quantite}"
 

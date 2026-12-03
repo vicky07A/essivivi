@@ -17,6 +17,13 @@ class DemandeAdmin(admin.ModelAdmin):
     inlines = [LigneDemandeInline]
 
 
+@admin.register(LigneDemande)
+class LigneDemandeAdmin(admin.ModelAdmin):
+    list_display = ("id", "demande", "boisson", "quantite", "prix_unitaire")
+    search_fields = ("demande__reference", "boisson__nom", "boisson__code")
+    autocomplete_fields = ["demande", "boisson"]
+
+
 @admin.register(Affectation)
 class AffectationAdmin(admin.ModelAdmin):
     list_display = ("demande", "agent", "responsable", "date_debut", "date_fin")
