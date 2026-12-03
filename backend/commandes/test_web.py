@@ -7,6 +7,7 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 from accounts.models import Agent, Client, User
 from accounts.provisioning import create_account
 from catalogue.models import Boisson, PointDepot
+from livraisons.services import DepotService
 
 from .models import Demande
 from .services import DemandeService
@@ -152,6 +153,67 @@ class WebDashboardTests(WebBaseTestCase):
         )
         demande.refresh_from_db()
         self.assertEqual(demande.statut, Demande.Statut.ANNULEE)
+
+    def test_detail_affiche_les_depots_et_encaissements(self):
+        demande = self._demande()
+        DemandeService.affecter(
+            demande_id=demande.pk,
+            agent_id=self.agent.pk,
+            responsable=self.responsable,
+        )
+        DemandeService.demarrer(
+            demande_id=demande.pk,
+            agent_user=self.agent_user,
+        )
+        DepotService.enregistrer(
+            agent_user=self.agent_user,
+            affectation_id=demande.affectations.get(date_fin__isnull=True).pk,
+            lignes=[
+                {
+                    "ligne_demande_id": demande.lignes.first().pk,
+                    "quantite": 8,
+                }
+            ],
+        )
+
+        self.client.force_login(self.responsable)
+        response = self.client.get(f"/responsable/demandes/{demande.pk}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Dépôts et encaissements")
+        self.assertContains(response, "24000 F")
+
+    def test_annulation_apres_depot_refusee(self):
+        demande = self._demande()
+        DemandeService.affecter(
+            demande_id=demande.pk,
+            agent_id=self.agent.pk,
+            responsable=self.responsable,
+        )
+        DemandeService.demarrer(
+            demande_id=demande.pk,
+            agent_user=self.agent_user,
+        )
+        DepotService.enregistrer(
+            agent_user=self.agent_user,
+            affectation_id=demande.affectations.get(date_fin__isnull=True).pk,
+            lignes=[
+                {
+                    "ligne_demande_id": demande.lignes.first().pk,
+                    "quantite": 5,
+                }
+            ],
+        )
+
+        self.client.force_login(self.responsable)
+        response = self.client.post(
+            f"/responsable/demandes/{demande.pk}/annuler/",
+            {"motif": "Trop tard"},
+        )
+        self.assertRedirects(
+            response, f"/responsable/demandes/{demande.pk}/"
+        )
+        demande.refresh_from_db()
+        self.assertEqual(demande.statut, Demande.Statut.PARTIELLE)
 
 
 class WebReferentielTests(WebBaseTestCase):

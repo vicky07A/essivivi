@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from accounts.decorators import responsable_required
 from accounts.models import Agent
 from catalogue.models import PointDepot
+from livraisons.models import Depot
 
 from .exceptions import DemandeServiceError
 from .models import Demande
@@ -42,16 +43,23 @@ def demande_detail(request, pk):
     demande = get_object_or_404(
         Demande.objects.select_related("point_depot__client").prefetch_related(
             "lignes__boisson",
+            "lignes__lignes_depot",
             "affectations__agent__user",
             "evenements__utilisateur",
         ),
         pk=pk,
     )
     agents = Agent.objects.filter(user__is_active=True).select_related("user")
+    depots = (
+        Depot.objects.filter(affectation__demande=demande)
+        .select_related("point_depot", "agent__user")
+        .prefetch_related("lignes__boisson", "paiements")
+        .order_by("date_depot", "id")
+    )
     return render(
         request,
         "responsable/demande_detail.html",
-        {"demande": demande, "agents": agents},
+        {"demande": demande, "agents": agents, "depots": depots},
     )
 
 

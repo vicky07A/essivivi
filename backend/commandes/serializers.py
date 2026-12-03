@@ -34,13 +34,29 @@ class DemandeCreateSerializer(serializers.Serializer):
 class LigneDemandeReadSerializer(serializers.ModelSerializer):
     boisson = BoissonSerializer(read_only=True)
     montant = serializers.SerializerMethodField()
+    quantite_livree = serializers.SerializerMethodField()
+    quantite_restante = serializers.SerializerMethodField()
 
     class Meta:
         model = LigneDemande
-        fields = ["id", "boisson", "quantite", "prix_unitaire", "montant"]
+        fields = [
+            "id",
+            "boisson",
+            "quantite",
+            "prix_unitaire",
+            "montant",
+            "quantite_livree",
+            "quantite_restante",
+        ]
 
     def get_montant(self, obj) -> int:
         return obj.quantite * obj.prix_unitaire
+
+    def get_quantite_livree(self, obj) -> int:
+        return obj.quantite_livree
+
+    def get_quantite_restante(self, obj) -> int:
+        return obj.quantite_restante
 
 
 class DemandeReadSerializer(serializers.ModelSerializer):

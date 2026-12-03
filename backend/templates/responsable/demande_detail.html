@@ -22,19 +22,69 @@
     <div class="card shadow-sm mb-4">
       <div class="card-header">Lignes</div>
       <table class="table mb-0">
-        <thead><tr><th>Boisson</th><th>Quantité</th><th>Prix unitaire</th><th>Montant</th></tr></thead>
+        <thead><tr><th>Boisson</th><th>Quantité</th><th>Livrée</th><th>Reste</th><th>Prix unitaire</th><th>Montant</th></tr></thead>
         <tbody>
           {% for ligne in demande.lignes.all %}
           <tr>
             <td>{{ ligne.boisson.nom }}</td>
             <td>{{ ligne.quantite }}</td>
+            <td>{{ ligne.quantite_livree }}</td>
+            <td>{{ ligne.quantite_restante }}</td>
             <td>{{ ligne.prix_unitaire }} F</td>
             <td>{{ ligne.montant }} F</td>
           </tr>
           {% endfor %}
         </tbody>
-        <tfoot><tr><th colspan="3" class="text-end">Total</th><th>{{ demande.total }} F</th></tr></tfoot>
+        <tfoot><tr><th colspan="5" class="text-end">Total</th><th>{{ demande.total }} F</th></tr></tfoot>
       </table>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+      <div class="card-header">Dépôts et encaissements</div>
+      {% if depots %}
+      <div class="list-group list-group-flush">
+        {% for depot in depots %}
+        <div class="list-group-item">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <strong>Dépôt #{{ depot.id }} — {{ depot.date_depot|date:"d/m/Y H:i" }}</strong>
+            <span class="badge bg-success">{{ depot.montant }} F</span>
+          </div>
+          <div class="small text-muted mb-2">
+            Agent {{ depot.agent.matricule }} — {{ depot.point_depot.nom }}
+            · Payé {{ depot.montant_paye }} F · Reste {{ depot.reste_a_payer }} F
+          </div>
+          <table class="table table-sm mb-2">
+            <thead><tr><th>Boisson</th><th>Quantité</th><th>Prix unitaire</th><th>Montant</th></tr></thead>
+            <tbody>
+              {% for ligne in depot.lignes.all %}
+              <tr>
+                <td>{{ ligne.boisson.nom }}</td>
+                <td>{{ ligne.quantite }}</td>
+                <td>{{ ligne.prix_unitaire }} F</td>
+                <td>{{ ligne.montant }} F</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% if depot.paiements.all %}
+          <ul class="list-unstyled small mb-0">
+            {% for paiement in depot.paiements.all %}
+            <li>
+              Paiement {{ paiement.montant }} F — {{ paiement.get_mode_display }}
+              le {{ paiement.date_encaissement|date:"d/m/Y H:i" }}
+              {% if paiement.reference %}({{ paiement.reference }}){% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="small text-muted mb-0">Aucun encaissement enregistré.</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="card-body text-muted">Aucun dépôt enregistré.</div>
+      {% endif %}
     </div>
 
     <div class="card shadow-sm">
@@ -81,11 +131,15 @@
     <div class="card shadow-sm mb-4">
       <div class="card-header">Annulation</div>
       <div class="card-body">
+        {% if depots %}
+        <p class="text-muted mb-0">Une demande ayant déjà reçu un dépôt ne peut plus être annulée.</p>
+        {% else %}
         <form method="post" action="{% url 'web-demande-annuler' demande.id %}">
           {% csrf_token %}
           <input type="text" name="motif" class="form-control mb-2" placeholder="Motif obligatoire pour le responsable">
           <button class="btn btn-outline-danger w-100">Annuler la demande</button>
         </form>
+        {% endif %}
       </div>
     </div>
 

@@ -199,6 +199,10 @@ class DemandeService:
                     raise TransitionInvalide(
                         "La demande ne peut pas être annulée à ce stade."
                     )
+                if demande.affectations.filter(depots__isnull=False).exists():
+                    raise TransitionInvalide(
+                        "La demande ne peut plus être annulée après un dépôt."
+                    )
             else:
                 raise AccesRefuse("Ce rôle n'est pas autorisé à annuler une demande.")
 
