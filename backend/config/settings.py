@@ -175,6 +175,22 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
+# Cache partagé entre les workers Gunicorn (défis 2FA, limitation des tentatives)
+CACHE_BACKEND = os.getenv(
+    "CACHE_BACKEND",
+    "django.core.cache.backends.locmem.LocMemCache",
+)
+CACHE_LOCATION = os.getenv("CACHE_LOCATION", "")
+if CACHE_LOCATION:
+    CACHES = {
+        "default": {
+            "BACKEND": CACHE_BACKEND,
+            "LOCATION": CACHE_LOCATION,
+        }
+    }
+else:
+    CACHES = {"default": {"BACKEND": CACHE_BACKEND}}
+
 # Two-factor authentication (TOTP)
 OTP_TOTP_ISSUER = "ESSIVIVI"
 

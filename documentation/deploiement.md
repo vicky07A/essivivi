@@ -71,6 +71,10 @@ docker compose exec backend python manage.py charger_demo
 L'application est disponible sur `http://localhost:8000/`. Les fichiers
 statiques sont servis par WhiteNoise ; les médias ne sont pas utilisés.
 
+Le cache est un cache fichier partagé (`/tmp/essivivi-cache`) afin que le défi
+2FA émis par un worker Gunicorn soit visible par les autres. Pour plusieurs
+répliques du backend, remplacer par Redis ou un cache base de données.
+
 ### Arrêt et remise à zéro
 
 ```powershell
@@ -90,6 +94,8 @@ docker compose down -v
 | `CSRF_TRUSTED_ORIGINS` | Origines HTTPS de confiance | vide |
 | `DB_ENGINE` | `sqlite` ou `postgresql` | `postgresql` |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Connexion PostgreSQL | `essivivi`, `essivivi`, vide, `localhost`, `5432` |
+| `CACHE_BACKEND` | Backend de cache Django | `LocMemCache` |
+| `CACHE_LOCATION` | Répertoire du cache fichier (workers Gunicorn) | vide |
 | `SECURE_SSL_REDIRECT` | Redirection HTTPS | `False` |
 | `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | Cookies HTTPS | `False` |
 | `OTP_CHALLENGE_TTL` | Durée du défi 2FA (secondes) | `300` |
