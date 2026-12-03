@@ -1,0 +1,50 @@
+{% extends "responsable/base.html" %}
+{% block title %}Demandes — ESSIVIVI{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Demandes</h1>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+  <div class="col-auto">
+    <select name="statut" class="form-select">
+      <option value="">Tous les statuts</option>
+      {% for value, label in statuts %}
+        <option value="{{ value }}" {% if value == filtre_statut %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto">
+    <select name="point_depot" class="form-select">
+      <option value="">Tous les points</option>
+      {% for point in points %}
+        <option value="{{ point.id }}" {% if point.id|stringformat:'s' == filtre_point %}selected{% endif %}>{{ point.nom }} — {{ point.client }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-auto"><button class="btn btn-outline-secondary">Filtrer</button></div>
+</form>
+
+<div class="card shadow-sm table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light">
+      <tr><th>Référence</th><th>Client</th><th>Point</th><th>Statut</th><th>Agent</th><th>Date</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for demande in demandes %}
+      <tr>
+        <td>{{ demande.reference }}</td>
+        <td>{{ demande.point_depot.client }}</td>
+        <td>{{ demande.point_depot.nom }}</td>
+        <td><span class="badge bg-secondary">{{ demande.get_statut_display }}</span></td>
+        <td>{% for aff in demande.affectations.all %}{% if not aff.date_fin %}{{ aff.agent.matricule }}{% endif %}{% endfor %}</td>
+        <td>{{ demande.date_soumission|date:"d/m/Y H:i" }}</td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'web-demande-detail' demande.id %}">Détail</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="text-center text-muted py-4">Aucune demande.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

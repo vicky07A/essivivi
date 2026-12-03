@@ -1,0 +1,26 @@
+{% extends "responsable/base.html" %}
+{% block title %}Nouveau compte — ESSIVIVI{% endblock %}
+{% block content %}
+<h1 class="h4 mb-3">Nouveau compte</h1>
+
+{% if created %}
+<div class="alert alert-success">
+  <p class="mb-1">Compte <strong>{{ created.user.username }}</strong> créé.</p>
+  <p class="mb-1">URI TOTP (à scanner dans une application d'authentification) :<br><code>{{ created.config_url }}</code></p>
+  <p class="mb-0">Codes de secours (à conserver, usage unique) :
+    {% for code in created.codes %}<code class="me-2">{{ code }}</code>{% endfor %}
+  </p>
+</div>
+{% endif %}
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn btn-primary">Créer le compte</button>
+      <a class="btn btn-outline-secondary" href="{% url 'web-compte-list' %}">Retour</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

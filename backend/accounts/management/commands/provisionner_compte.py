@@ -1,9 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
-from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
-from django_otp.plugins.otp_totp.models import TOTPDevice
 
-from accounts.models import Agent, Client, User
+from accounts.models import User
+from accounts.provisioning import create_account
 
 
 class Command(BaseCommand):
@@ -31,47 +29,23 @@ class Command(BaseCommand):
         if User.objects.filter(username=username).exists():
             raise CommandError(f"Le compte « {username} » existe déjà.")
 
-        role = options["role"]
+        user, device, codes = create_account(
+            username=username,
+            password=options["password"],
+            role=options["role"],
+            email=options["email"],
+            first_name=options["first_name"],
+            last_name=options["last_name"],
+            matricule=options["matricule"],
+            raison_sociale=options["raison_sociale"],
+            telephone=options["telephone"],
+            adresse=options["adresse"],
+            backup_codes=options["backup_codes"],
+        )
 
-        with transaction.atomic():
-            user = User.objects.create_user(
-                username=username,
-                password=options["password"],
-                email=options["email"],
-                first_name=options["first_name"],
-                last_name=options["last_name"],
-                role=role,
-            )
-
-            if role == User.Role.CLIENT:
-                Client.objects.create(
-                    user=user,
-                    raison_sociale=options["raison_sociale"] or username,
-                    telephone=options["telephone"],
-                    adresse=options["adresse"],
-                )
-            elif role == User.Role.AGENT:
-                Agent.objects.create(
-                    user=user,
-                    matricule=options["matricule"] or username,
-                )
-
-            device = TOTPDevice.objects.create(
-                user=user,
-                name="default",
-                confirmed=True,
-            )
-            static_device = StaticDevice.objects.create(
-                user=user,
-                name="secours",
-                confirmed=True,
-            )
-            codes = [
-                static_device.token_set.create(token=StaticToken.random_token()).token
-                for _ in range(max(0, options["backup_codes"]))
-            ]
-
-        self.stdout.write(self.style.SUCCESS(f"Compte « {username} » créé ({role})."))
+        self.stdout.write(
+            self.style.SUCCESS(f"Compte « {username} » créé ({user.role}).")
+        )
         self.stdout.write(f"URI TOTP : {device.config_url}")
         if codes:
             self.stdout.write("Codes de secours (à usage unique) :")

@@ -68,6 +68,33 @@ def _reset_failures(scope: str, identifier: str) -> None:
     cache.delete(_throttle_key(scope, identifier))
 
 
+def is_throttled(scope: str, identifier: str) -> bool:
+    return _is_throttled(scope, identifier)
+
+
+def register_failure(scope: str, identifier: str) -> None:
+    _record_failure(scope, identifier)
+
+
+def clear_failures(scope: str, identifier: str) -> None:
+    _reset_failures(scope, identifier)
+
+
+def verify_user_otp(user: User, otp: str) -> bool:
+    """Return True if ``otp`` is a valid TOTP or unused backup code."""
+
+    verified = any(
+        device.verify_token(otp)
+        for device in TOTPDevice.objects.filter(user=user, confirmed=True)
+    )
+    if not verified:
+        verified = any(
+            device.verify_token(otp)
+            for device in StaticDevice.objects.filter(user=user, confirmed=True)
+        )
+    return verified
+
+
 def start_login(username: str, password: str, request=None) -> tuple[str, int]:
     """Validate the password and issue a one-time 2FA challenge."""
 
@@ -122,15 +149,7 @@ def complete_login(challenge: str, otp: str) -> User:
     if user is None:
         raise ChallengeExpired
 
-    verified = any(
-        device.verify_token(otp)
-        for device in TOTPDevice.objects.filter(user=user, confirmed=True)
-    )
-    if not verified:
-        verified = any(
-            device.verify_token(otp)
-            for device in StaticDevice.objects.filter(user=user, confirmed=True)
-        )
+    verified = verify_user_otp(user, otp)
 
     if not verified:
         _record_failure("otp", identifier)

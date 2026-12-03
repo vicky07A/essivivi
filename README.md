@@ -159,6 +159,14 @@ Préfixe commun : `/api/v1/`.
 
 Documentation interactive (Swagger) : `/api/docs/` (une fois `drf-spectacular` branché).
 
+## Espace web responsable
+
+Disponible sur `/responsable/`, avec connexion par mot de passe **puis code 2FA** (session Django). Réservé au rôle `RESPONSABLE` :
+
+- suivi et filtrage des demandes, détail, affectation à un agent, annulation et clôture partielle ;
+- gestion des boissons et des points de dépôt (création, modification, activation/désactivation) ;
+- gestion des comptes (création avec enrôlement TOTP + codes de secours, activation/désactivation).
+
 ## Applications mobiles
 
 ```powershell
