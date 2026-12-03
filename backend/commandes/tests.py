@@ -18,11 +18,11 @@ class CommandesBaseTestCase(TestCase):
             password="MotDePasse!2026",
             role=User.Role.CLIENT,
         )
-        self.client = Client.objects.create(
+        self.client_profile = Client.objects.create(
             user=self.client_user, raison_sociale="Client Un"
         )
         self.point = PointDepot.objects.create(
-            client=self.client,
+            client=self.client_profile,
             nom="Bar du coin",
             adresse="Lomé",
             latitude=Decimal("6.131944"),
@@ -64,7 +64,7 @@ class DemandeTests(CommandesBaseTestCase):
     def test_statut_initial_et_client(self):
         demande = self._demande()
         self.assertEqual(demande.statut, Demande.Statut.SOUMISE)
-        self.assertEqual(demande.client, self.client)
+        self.assertEqual(demande.client, self.client_profile)
 
 
 class LigneDemandeTests(CommandesBaseTestCase):
