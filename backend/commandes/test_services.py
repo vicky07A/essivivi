@@ -29,14 +29,14 @@ class ServiceBaseTestCase(TestCase):
             password="MotDePasse!2026",
             role=User.Role.CLIENT,
         )
-        self.client = Client.objects.create(
+        self.client_profile = Client.objects.create(
             user=self.client_user, raison_sociale="Client Un"
         )
         self.other_client = Client.objects.create(
             user=self.other_client_user, raison_sociale="Client Deux"
         )
         self.point = PointDepot.objects.create(
-            client=self.client,
+            client=self.client_profile,
             nom="Bar du coin",
             adresse="Lomé",
             latitude=Decimal("6.131944"),
