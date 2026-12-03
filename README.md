@@ -103,8 +103,15 @@ Les comptes ne sont pas créés via l'API : le responsable les provisionne. La c
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py provisionner_compte `
-    --username responsable --password "MotDePasse!2026" --role RESPONSABLE
+  --username responsable --password "MotDePasse!2026" --role RESPONSABLE
+.\.venv\Scripts\python.exe manage.py charger_demo
+.\.venv\Scripts\python.exe manage.py runserver
 ```
+
+`charger_demo` crée des comptes de démonstration (`demo_responsable`,
+`demo_client`, `demo_agent1`, `demo_agent2`, mot de passe `Demo!2026`), un
+catalogue, des points, des demandes à plusieurs états, des dépôts et des
+encaissements. La commande est idempotente.
 
 Le rôle `AGENT` requiert `--matricule`, le rôle `CLIENT` accepte `--raison-sociale`, `--telephone` et `--adresse`. Renseigner `DB_ENGINE=sqlite` dans `.env` permet de développer sans PostgreSQL.
 
@@ -247,6 +254,7 @@ Copy-Item .env.docker.example .env
 docker compose up -d --build
 docker compose exec backend python manage.py provisionner_compte `
   --username responsable --password "MotDePasse!2026" --role RESPONSABLE
+docker compose exec backend python manage.py charger_demo
 ```
 
 L'application est exposée sur `http://localhost:8000/`. Les scripts
@@ -279,7 +287,7 @@ cd ..\mobile_agent
 flutter test
 ```
 
-État de référence : **133 tests backend**, **8 tests client** et **6 tests agent**
+État de référence : **135 tests backend**, **8 tests client** et **6 tests agent**
 au vert. Le détail est dans
 [`documentation/rapport_tests.md`](documentation/rapport_tests.md).
 

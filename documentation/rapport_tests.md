@@ -20,7 +20,7 @@ flutter test
 
 | Périmètre | Commande | Résultat |
 |---|---|---|
-| Backend Django | `manage.py test` | **133 tests OK** |
+| Backend Django | `manage.py test` | **135 tests OK** |
 | Application client | `flutter test` | **8 tests OK** |
 | Application agent | `flutter test` | **6 tests OK** |
 | Analyse Flutter | `flutter analyze` (les deux apps) | aucun problème |
@@ -87,6 +87,14 @@ en mémoire pour les tests. Les tests Flutter utilisent `flutter_test` et
   audit des transitions de demande.
 - Les connexions, échecs, déconnexions, changements de référentiel, dépôts et
   encaissements sont tracés dans `JournalAudit`.
+
+### Jeu de démonstration
+
+- `commandes/test_demo.py` : création des comptes, du catalogue, des points,
+  des demandes à plusieurs états, des dépôts, des paiements et des traces
+  d'audit.
+- La commande `charger_demo` est idempotente : un second appel ne duplique ni
+  les comptes, ni les référentiels, ni les demandes.
 
 ## 4. Couverture fonctionnelle mobile
 
