@@ -163,7 +163,7 @@ l'en-tête `Idempotency-Key`. Une même clé avec le même contenu renvoie le r�
 initial ; avec un contenu différent, le serveur répond `409`. Les réponses de
 rejeu portent l'en-tête `Idempotent-Replayed: true`.
 
-Documentation interactive (Swagger) : `/api/docs/` (une fois `drf-spectacular` branché).
+Documentation interactive (Swagger) : `/api/docs/`, schéma OpenAPI : `/api/schema/`.
 
 ## Espace web responsable
 
@@ -197,7 +197,26 @@ L'URL par défaut est `http://10.0.2.2:8000/api/v1` sur émulateur Android et
 `manage.py runserver 0.0.0.0:8000` pour un appareil physique. Le détail est dans
 [`mobile_client/README.md`](mobile_client/README.md).
 
-L'application agent (`mobile_agent/`) sera développée au lot 3.
+### Application agent (`mobile_agent/`)
+
+Flutter 3.41 / Dart 3.11. L'application couvre le parcours de l'agent de livraison :
+
+- connexion 2FA et renouvellement automatique des jetons JWT ;
+- liste des missions affectées, filtrable par statut, avec avancement des quantités livrées ;
+- détail d'une mission : point de dépôt, coordonnées, ouverture dans la carte, démarrage de la livraison ;
+- saisie d'un dépôt lié à l'affectation, avec quantités restantes et clé d'idempotence ;
+- encaissement partiel ou total d'un dépôt (espèces, Mobile Money, virement, chèque) ;
+- historique des dépôts et détail des lignes et paiements.
+
+```powershell
+cd mobile_agent
+flutter pub get
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
+flutter analyze
+flutter test
+```
+
+Le détail est dans [`mobile_agent/README.md`](mobile_agent/README.md).
 
 ## Tests
 
@@ -206,6 +225,9 @@ cd backend
 .\.venv\Scripts\python.exe manage.py test
 
 cd ..\mobile_client
+flutter test
+
+cd ..\mobile_agent
 flutter test
 ```
 
